@@ -320,8 +320,11 @@ def _summary(lake: Lake, election: str, state: str | None) -> dict:
     p = [election] + ([state] if state else [])
     stats = lake.records(
         f"""SELECT count(*) AS contests, count(*) FILTER (WHERE n_candidates = 1) AS uncontested_seats,
-               sum(voters_total) FILTER (WHERE n_candidates > 1) AS voters_contested, sum(ballots_issued) FILTER (WHERE n_candidates > 1) AS ballots_issued_contested,
-               round(100.0 * sum(ballots_issued) FILTER (WHERE n_candidates > 1) / nullif(sum(voters_total) FILTER (WHERE n_candidates > 1), 0), 2) AS turnout_perc,
+               count(*) FILTER (WHERE n_candidates > 1 AND ballots_issued = 0) AS pending_seats,
+               sum(voters_total) FILTER (WHERE n_candidates > 1 AND ballots_issued > 0) AS voters_contested,
+               sum(ballots_issued) FILTER (WHERE n_candidates > 1 AND ballots_issued > 0) AS ballots_issued_contested,
+               round(100.0 * sum(ballots_issued) FILTER (WHERE n_candidates > 1 AND ballots_issued > 0)
+                     / nullif(sum(voters_total) FILTER (WHERE n_candidates > 1 AND ballots_issued > 0), 0), 2) AS turnout_perc,
                min(date) AS first_date, max(date) AS last_date
             FROM headline_stats WHERE {scope}""",
         p,
@@ -363,7 +366,7 @@ def election_summary(lake: Lake, election: str, state: str | None = None) -> dic
         else ""
     )
     return warn({
-        "scope": f"{election} summary. Turnout excludes uncontested seats. {note} {CREDIT}".replace(
+        "scope": f"{election} summary. Turnout excludes uncontested seats and pending_seats (not yet polled). {note} {CREDIT}".replace(
             "  ", " "
         ),
         "by_state": blocks,

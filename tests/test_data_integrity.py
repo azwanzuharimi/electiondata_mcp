@@ -22,12 +22,17 @@ def test_every_contest_has_stats_and_ballots(live):
     assert one(live, f"SELECT count(*) FROM headline_stats") == one(live, f"SELECT count(*) FROM (SELECT DISTINCT {KEY} FROM headline_ballots)")
 
 
+def test_pending_only_in_undecided_contests(live):
+    assert one(live, f"""SELECT count(*) FROM (SELECT {KEY}, bool_or(result = 'pending') a, bool_and(result = 'pending' AND rank = 1 AND votes = 0) b
+        FROM headline_ballots GROUP BY ALL) WHERE a AND NOT b""") == 0
+
+
 def test_one_winner_per_contest(live):
-    assert one(live, f"SELECT count(*) FROM (SELECT {KEY}, count(*) FILTER (WHERE result LIKE 'won%') w FROM headline_ballots GROUP BY ALL) WHERE w <> 1") == 0
+    assert one(live, f"SELECT count(*) FROM (SELECT {KEY}, count(*) FILTER (WHERE result LIKE 'won%') w FROM headline_ballots WHERE result <> 'pending' GROUP BY ALL) WHERE w <> 1") == 0
 
 
 def test_rank_one_is_winner(live):
-    assert one(live, "SELECT count(*) FROM headline_ballots WHERE rank = 1 AND result NOT LIKE 'won%'") == 0
+    assert one(live, "SELECT count(*) FROM headline_ballots WHERE rank = 1 AND result NOT LIKE 'won%' AND result <> 'pending'") == 0
 
 
 def test_majority_is_winner_minus_runner_up(live):

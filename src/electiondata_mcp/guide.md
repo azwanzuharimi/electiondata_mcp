@@ -21,7 +21,7 @@ Official source of all results: Election Commission of Malaysia (SPR).
 - `voter_turnout` (lake tables) = 100 × ballots issued ÷ registered voters. It is a percentage.
   In API results (`seat_lineage`), `voter_turnout` is a count and `voter_turnout_perc` is the percentage.
 - `majority` = winner votes − runner-up votes. `majority_perc` = 100 × majority ÷ valid votes.
-- `result` is one of `won`, `won_uncontested`, `lost`, `lost_deposit`.
+- `result` is one of `won`, `won_uncontested`, `lost`, `lost_deposit`, or `pending` for a contest not yet decided (all candidates rank 1, 0 votes).
 - Uncontested seats: zero votes, null percentages.
 
 ## Joins

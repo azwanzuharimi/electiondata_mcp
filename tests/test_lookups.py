@@ -183,3 +183,8 @@ def test_live_known_issue_lists_every_results_table_with_the_seat():
             if lake.records(f"SELECT count(*) AS n FROM {name} WHERE {where}", params)[0]["n"]:
                 found.append(name)
         assert sorted(found) == sorted(k["tables"])
+
+
+def test_election_summary_pending_election_has_no_turnout(pending_lake):
+    s = lk.election_summary(pending_lake, "SE-16", state="Selangor")["by_state"]["Selangor"]
+    assert s["turnout_perc"] is None and s["pending_seats"] == 56

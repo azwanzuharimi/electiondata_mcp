@@ -154,7 +154,7 @@ def compare(lake: Lake, kind: str, ids: list[str]) -> dict:
                      t AS (SELECT b.election, CASE WHEN b.election LIKE 'GE-%' THEN 'Malaysia' ELSE b.state END AS scope, sum(b.votes) AS all_votes
                            FROM headline_ballots b WHERE (b.election, b.state) IN (SELECT DISTINCT election, state FROM mine) GROUP BY ALL)
                 SELECT m.election, m.scope AS state, min(m.date) AS date, count(*) AS contests, count(*) FILTER (WHERE result LIKE 'won%') AS won,
-                       count(*) FILTER (WHERE result = 'lost_deposit') AS lost_deposit, sum(m.votes) AS votes,
+                       count(*) FILTER (WHERE result = 'pending') AS pending, count(*) FILTER (WHERE result = 'lost_deposit') AS lost_deposit, sum(m.votes) AS votes,
                        round(100.0 * sum(m.votes) / any_value(t.all_votes), 2) AS votes_perc_of_states_contested
                 FROM mine m JOIN t USING (election, scope)
                 GROUP BY m.election, m.scope ORDER BY date DESC, state""",
@@ -165,7 +165,7 @@ def compare(lake: Lake, kind: str, ids: list[str]) -> dict:
         notes += [w for r in rows for w in data_warnings(r["election"], None if r["state"] == "Malaysia" else [r["state"]])]
         items[i] = {
             "totals": {
-                k: sum(r[k] for r in rows) for k in ("contests", "won", "lost_deposit")
+                k: sum(r[k] for r in rows) for k in ("contests", "won", "pending", "lost_deposit")
             },
             "by_election": rows,
         }
@@ -194,9 +194,10 @@ def seat_features(
     rows = lake.records(
         f"""
         WITH cur AS (
-            SELECT s.*, w.party AS winner_party, w.coalition AS winner_coalition, w.result = 'won_uncontested' AS uncontested
-            FROM headline_stats s JOIN headline_ballots w USING (date, election, state, seat)
-            WHERE s.election = ? AND s.seat LIKE ? AND w.rank = 1 {where}
+            SELECT s.*, w.party AS winner_party, w.coalition AS winner_coalition, coalesce(w.result = 'won_uncontested', false) AS uncontested
+            FROM headline_stats s LEFT JOIN headline_ballots w
+              ON w.date = s.date AND w.election = s.election AND w.state = s.state AND w.seat = s.seat AND w.result LIKE 'won%'
+            WHERE s.election = ? AND s.seat LIKE ? {where}
         ),
         first_day AS (SELECT state, min(date) AS d FROM cur GROUP BY state),
         prev_el AS (

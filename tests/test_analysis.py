@@ -146,3 +146,14 @@ def test_live_marginal_ge15_smallest_majority_in_votes_first():
 
     r = an.marginal_seats(Lake(load_catalogue()), "GE-15", limit=5)
     assert [(s["seat"], s["majority"]) for s in r["seats"]][:2] == [("P.203 Lubok Antu", 100), ("P.173 Putatan", 124)]
+
+
+def test_seat_features_pending_election_one_row_per_seat_no_winner(pending_lake):
+    rows = an.seat_features(pending_lake, "SE-16", state="Selangor", level="dun")["rows"]
+    assert len(rows) == len({x["seat"] for x in rows}) == 56
+    assert all(x["winner_party"] is None and x["uncontested"] is False for x in rows)
+
+
+def test_compare_counts_pending_contests(pending_lake):
+    se16 = next(r for r in an.compare(pending_lake, "coalition", ["PH"])["items"]["PH"]["by_election"] if r["election"] == "SE-16")
+    assert se16["won"] == 0 and se16["pending"] == se16["contests"] > 0
