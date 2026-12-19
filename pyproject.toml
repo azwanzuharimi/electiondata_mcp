@@ -27,6 +27,7 @@ build-backend = "uv_build"
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
+    "pytest-rerunfailures>=16.7",
 ]
 
 [tool.pytest.ini_options]
@@ -35,6 +36,10 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["live: hits the real lake or API"]
 addopts = "-m 'not live'"
+# CI enables one rerun only for live tests. Never retry an assertion, even
+# if its exception context contains an earlier lake error.
+only_rerun = ['''^HTTPException: HTTP Error: HTTP GET error on 'https://lake[.]electiondata[.]my/[^']+[.]parquet' [(]HTTP (500|502|503|504) ''']
+rerun_except = ["^AssertionError:"]
 
 [tool.pyright]
 pythonVersion = "3.12"
