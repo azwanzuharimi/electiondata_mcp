@@ -1,6 +1,6 @@
 import duckdb
 import pytest
-from conftest import DATA
+from conftest import DATA, LIVE_AUDIT_TIMEOUT_S
 
 from electiondata_mcp import lookups as lk
 
@@ -170,7 +170,7 @@ def test_live_known_issue_lists_every_results_table_with_the_seat():
     from electiondata_mcp.lake import Lake
     from electiondata_mcp.lookups import KNOWN_ISSUES
 
-    lake = Lake(load_catalogue())
+    lake = Lake(load_catalogue(), timeout_s=LIVE_AUDIT_TIMEOUT_S)
     for k in KNOWN_ISSUES:
         found = []
         for name in sorted(n for n in lake.catalogue if n.startswith(("headline_", "saluran_"))):
@@ -180,7 +180,7 @@ def test_live_known_issue_lists_every_results_table_with_the_seat():
             lake.ensure([name])
             where = "seat = ? AND state = ?" + (" AND election = ?" if "election" in cols else "")
             params = [k["seat"], k["state"]] + ([k["election"]] if "election" in cols else [])
-            if lake.records(f"SELECT count(*) AS n FROM {name} WHERE {where}", params)[0]["n"]:
+            if lake.records(f"SELECT 1 FROM {name} WHERE {where} LIMIT 1", params):
                 found.append(name)
         assert sorted(found) == sorted(k["tables"])
 
