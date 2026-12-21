@@ -1,4 +1,5 @@
 import pytest
+from conftest import LIVE_AUDIT_TIMEOUT_S
 
 from electiondata_mcp.catalogue import load_catalogue
 from electiondata_mcp.lake import Lake
@@ -11,7 +12,7 @@ KEY = "date, election, state, seat"
 
 @pytest.fixture(scope="module")
 def live():
-    return Lake(CAT)
+    return Lake(CAT, timeout_s=LIVE_AUDIT_TIMEOUT_S)
 
 
 def one(live, sql):

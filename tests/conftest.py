@@ -9,6 +9,7 @@ DATA = Path(__file__).resolve().parent / "data"
 PKG = Path(__file__).resolve().parent.parent / "src" / "electiondata_mcp"
 CATALOGUE = json.loads((PKG / "catalogue.json").read_text())
 PAGES = json.loads((PKG / "pages.json").read_text())
+LIVE_AUDIT_TIMEOUT_S = 120
 URL_TO_LOCAL = {
     e["parquet"]: str(DATA / f"{e['name']}.parquet")
     for e in CATALOGUE
