@@ -38,7 +38,10 @@ markers = ["live: hits the real lake or API"]
 addopts = "-m 'not live'"
 # CI enables one rerun only for live tests. Never retry an assertion, even
 # if its exception context contains an earlier lake error.
-only_rerun = ['''^HTTPException: HTTP Error: HTTP GET error on 'https://lake[.]electiondata[.]my/[^']+[.]parquet' [(]HTTP (500|502|503|504) ''']
+only_rerun = [
+    '''^HTTPException: HTTP Error: HTTP GET error on 'https://lake[.]electiondata[.]my/[^']+[.]parquet' [(]HTTP (500|502|503|504) ''',
+    '''^IOException: IO Error: Timeout was reached error for HTTP (HEAD|GET) to 'https://lake[.]electiondata[.]my/[^']+[.]parquet[']''',
+]
 rerun_except = ["^AssertionError:"]
 
 [tool.pyright]
