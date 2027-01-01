@@ -4,7 +4,7 @@ from conftest import LIVE_AUDIT_TIMEOUT_S
 from electiondata_mcp.catalogue import load_catalogue
 from electiondata_mcp.lake import Lake
 
-pytestmark = pytest.mark.live
+pytestmark = [pytest.mark.live, pytest.mark.audit]
 CAT = load_catalogue()
 SALURAN = sorted(e["name"].removeprefix("saluran_ballots_") for e in CAT if e["name"].startswith("saluran_ballots_"))
 KEY = "date, election, state, seat"

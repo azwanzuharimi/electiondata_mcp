@@ -165,6 +165,7 @@ def test_compare_candidates_lifts_warnings(monkeypatch, lake):
 
 
 @pytest.mark.live
+@pytest.mark.audit
 def test_live_known_issue_lists_every_results_table_with_the_seat():
     from electiondata_mcp.catalogue import load_catalogue
     from electiondata_mcp.lake import Lake

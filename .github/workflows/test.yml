@@ -10,37 +10,27 @@ on:
   schedule:
     - cron: '0 22 * * *'
 
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
+  # One runner per system, because hosted macOS runners are scarce. The installer runs first, on a fresh runner.
   test:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, windows-latest, windows-11-arm]
-        python: ["3.12", "3.14"]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          python-version: ${{ matrix.python }}
-      - run: uv sync --locked
-      - run: uv run python -c "import platform, duckdb, cryptography; print(platform.system(), platform.machine(), duckdb.__version__, cryptography.__version__)"
-      - run: uv run pytest -q
-      - run: uv run pytest -q -m live --reruns 1 --reruns-delay 2
-        env:
-          ELECTIONDATA_API_KEY: ${{ secrets.ELECTIONDATA_API_KEY }}
-
-  install:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15-intel, windows-latest, windows-11-arm]
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
       - name: install.sh from this commit
         if: runner.os != 'Windows'
         run: sh install.sh
@@ -57,22 +47,6 @@ jobs:
       - name: README one-line command (Windows)
         if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/azwanzuharimi/electiondata_mcp/main/install.ps1 | iex"
-
-  # GitHub-hosted macOS arm64 runners are capacity constrained. Allocate one
-  # runner instead of three, without dropping either Python or installer check.
-  # Install first to exercise the same fresh runner as the other install jobs.
-  macos-arm:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        id: checkout
-      - name: install.sh from this commit
-        run: sh install.sh
-        env:
-          ELECTIONDATA_MCP_SOURCE: ${{ github.workspace }}
-      - name: README one-line command (macOS)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: curl -LsSf https://raw.githubusercontent.com/azwanzuharimi/electiondata_mcp/main/install.sh | sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         id: setup_uv
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
@@ -93,7 +67,7 @@ jobs:
           UV_PYTHON: "3.12"
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/electiondata-py312
           ELECTIONDATA_API_KEY: ${{ secrets.ELECTIONDATA_API_KEY }}
-        run: uv run pytest -q -m live --reruns 1 --reruns-delay 2
+        run: uv run pytest -q -m "live and not audit" --reruns 1 --reruns-delay 2
       - name: Unit tests (Python 3.14)
         id: unit314
         if: ${{ !cancelled() && steps.setup_uv.outcome == 'success' }}
@@ -111,10 +85,20 @@ jobs:
           UV_PYTHON: "3.14"
           UV_PROJECT_ENVIRONMENT: ${{ runner.temp }}/electiondata-py314
           ELECTIONDATA_API_KEY: ${{ secrets.ELECTIONDATA_API_KEY }}
-        run: uv run pytest -q -m live --reruns 1 --reruns-delay 2
+        run: uv run pytest -q -m "live and not audit" --reruns 1 --reruns-delay 2
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run pytest -q -m audit --durations=8 --reruns 1 --reruns-delay 2
 
   image:
-    needs: [test, install, macos-arm]
+    needs: [test, audit]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

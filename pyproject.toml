@@ -34,7 +34,10 @@ dev = [
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-markers = ["live: hits the real lake or API"]
+markers = [
+    "live: hits the real lake or API",
+    "audit: live check of the lake data itself, the same on every system",
+]
 addopts = "-m 'not live'"
 # CI enables one rerun only for live tests. Never retry an assertion, even
 # if its exception context contains an earlier lake error.
