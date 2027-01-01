@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import duckdb
 import pytest
 from conftest import DATA, LIVE_AUDIT_TIMEOUT_S
@@ -172,17 +174,20 @@ def test_live_known_issue_lists_every_results_table_with_the_seat():
     from electiondata_mcp.lookups import KNOWN_ISSUES
 
     lake = Lake(load_catalogue(), timeout_s=LIVE_AUDIT_TIMEOUT_S)
+
+    def has_seat(k, name):
+        cols = {c["name"] for c in lake.catalogue[name].get("columns", [])}
+        if "seat" not in cols:
+            return False
+        lake.ensure([name])
+        where = "seat = ? AND state = ?" + (" AND election = ?" if "election" in cols else "")
+        params = [k["seat"], k["state"]] + ([k["election"]] if "election" in cols else [])
+        return bool(lake.records(f"SELECT 1 FROM {name} WHERE {where} LIMIT 1", params))
+
+    names = sorted(n for n in lake.catalogue if n.startswith(("headline_", "saluran_")))
     for k in KNOWN_ISSUES:
-        found = []
-        for name in sorted(n for n in lake.catalogue if n.startswith(("headline_", "saluran_"))):
-            cols = {c["name"] for c in lake.catalogue[name].get("columns", [])}
-            if "seat" not in cols:
-                continue
-            lake.ensure([name])
-            where = "seat = ? AND state = ?" + (" AND election = ?" if "election" in cols else "")
-            params = [k["seat"], k["state"]] + ([k["election"]] if "election" in cols else [])
-            if lake.records(f"SELECT 1 FROM {name} WHERE {where} LIMIT 1", params):
-                found.append(name)
+        with ThreadPoolExecutor(8) as pool:
+            found = [n for n, hit in zip(names, pool.map(lambda n: has_seat(k, n), names)) if hit]
         assert sorted(found) == sorted(k["tables"])
 
 
