@@ -12,7 +12,7 @@ on:
 
 concurrency:
   group: test-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
 
 permissions:
   contents: read
@@ -46,6 +46,7 @@ jobs:
         run: curl -LsSf https://raw.githubusercontent.com/azwanzuharimi/electiondata_mcp/main/install.sh | sh
       - name: README one-line command (Windows)
         if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
         run: powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/azwanzuharimi/electiondata_mcp/main/install.ps1 | iex"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         id: setup_uv
@@ -59,7 +60,7 @@ jobs:
         run: |
           uv python install 3.12
           uv sync --locked
-          uv run python -c "import platform, duckdb, cryptography; print(platform.system(), platform.machine(), duckdb.__version__, cryptography.__version__)"
+          uv run python -c "import platform, duckdb, cryptography; print(platform.python_version(), platform.system(), platform.machine(), duckdb.__version__, cryptography.__version__)"
           uv run pytest -q
       - name: Live tests (Python 3.12)
         if: ${{ !cancelled() && steps.unit312.outcome == 'success' }}
@@ -77,7 +78,7 @@ jobs:
         run: |
           uv python install 3.14
           uv sync --locked
-          uv run python -c "import platform, duckdb, cryptography; print(platform.system(), platform.machine(), duckdb.__version__, cryptography.__version__)"
+          uv run python -c "import platform, duckdb, cryptography; print(platform.python_version(), platform.system(), platform.machine(), duckdb.__version__, cryptography.__version__)"
           uv run pytest -q
       - name: Live tests (Python 3.14)
         if: ${{ !cancelled() && steps.unit314.outcome == 'success' }}

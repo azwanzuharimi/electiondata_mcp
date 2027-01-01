@@ -179,10 +179,9 @@ def test_live_known_issue_lists_every_results_table_with_the_seat():
         cols = {c["name"] for c in lake.catalogue[name].get("columns", [])}
         if "seat" not in cols:
             return False
-        lake.ensure([name])
         where = "seat = ? AND state = ?" + (" AND election = ?" if "election" in cols else "")
         params = [k["seat"], k["state"]] + ([k["election"]] if "election" in cols else [])
-        return bool(lake.records(f"SELECT 1 FROM {name} WHERE {where} LIMIT 1", params))
+        return bool(lake.records(f"SELECT 1 FROM read_parquet('{lake.url(name)}') WHERE {where} LIMIT 1", params))
 
     names = sorted(n for n in lake.catalogue if n.startswith(("headline_", "saluran_")))
     for k in KNOWN_ISSUES:

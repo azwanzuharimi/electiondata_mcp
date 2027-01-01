@@ -79,6 +79,7 @@ def test_seat_features_late_polling_seat_prev_is_not_itself(lake):
 
 
 @pytest.mark.live
+@pytest.mark.audit
 def test_live_seat_features_padang_serai():
     from electiondata_mcp.catalogue import load_catalogue
     from electiondata_mcp.lake import Lake
@@ -128,6 +129,7 @@ def test_marginal_seats_tie_for_second_is_one_row(lake):
 
 
 @pytest.mark.live
+@pytest.mark.audit
 def test_live_marginal_seats_tie_for_second_mukah():
     from electiondata_mcp.catalogue import load_catalogue
     from electiondata_mcp.lake import Lake
@@ -140,6 +142,7 @@ def test_live_marginal_seats_tie_for_second_mukah():
 
 
 @pytest.mark.live
+@pytest.mark.audit
 def test_live_marginal_ge15_smallest_majority_in_votes_first():
     from electiondata_mcp.catalogue import load_catalogue
     from electiondata_mcp.lake import Lake
